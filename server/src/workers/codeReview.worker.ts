@@ -44,59 +44,27 @@ async function processReview(job: Bull.Job<CodeReviewJobData>): Promise<void> {
       data: { status: 'PROCESSING' },
     });
 
-    // Write ZIP to temp dir
-    fs.mkdirSync(tmpDir, { recursive: true });
-    const zipPath = path.join(tmpDir, 'original.zip');
-    const zipBuf = Buffer.from(zipBase64, 'base64');
-    fs.writeFileSync(zipPath, zipBuf);
-
-    // Unzip with security check
-    fs.mkdirSync(extractDir, { recursive: true });
-    await new Promise<void>((resolve, reject) => {
-      fs.createReadStream(zipPath)
-        .pipe(unzipper.Extract({ path: extractDir }))
-        .on('close', resolve)
-        .on('error', reject);
-    });
-
-    // Recursively scan for code files
-    const files: Array<{ path: string; content: string }> = [];
+    const zip = await unzipper.Open.buffer(Buffer.from(zipBase64, 'base64'));
+    if (zip.files.length > 2000) throw Error('Too many ZIP entries');
+    const files: Array<{path:string;content:string}> = [];
     const fileTree: string[] = [];
-
-    function scanDir(dir: string, prefix = ''): void {
-      const entries = fs.readdirSync(dir, { withFileTypes: true });
-      for (const entry of entries) {
-        const fullPath = path.join(dir, entry.name);
-        const relPath = prefix ? `${prefix}/${entry.name}` : entry.name;
-
-        // Security check: path traversal
-        const resolved = path.resolve(fullPath);
-        if (!resolved.startsWith(path.resolve(extractDir))) {
-          continue;
-        }
-
-        if (entry.isDirectory()) {
-          if (SKIP_DIRS.has(entry.name)) continue;
-          fileTree.push(`${relPath}/`);
-          scanDir(fullPath, relPath);
-        } else if (entry.isFile()) {
-          const ext = path.extname(entry.name).toLowerCase();
-          if (!ALLOWED_EXTENSIONS.has(ext)) continue;
-
-          const stat = fs.statSync(fullPath);
-          if (stat.size > MAX_FILE_SIZE) {
-            fileTree.push(`${relPath} (skipped: too large)`);
-            continue;
-          }
-
-          fileTree.push(relPath);
-          const content = fs.readFileSync(fullPath, 'utf-8');
-          files.push({ path: relPath, content });
-        }
+    let total = 0;
+    for (const entry of zip.files) {
+      const rel = entry.path.replace(/\\/g, '/');
+      if (entry.type !== 'File' || rel.startsWith('/') || rel.split('/').some(p=>p==='..'||SKIP_DIRS.has(p)||p.startsWith('.'))) continue;
+      if (!ALLOWED_EXTENSIONS.has(path.extname(rel).toLowerCase())) continue;
+      if (entry.uncompressedSize > MAX_FILE_SIZE || total >= MAX_TOTAL_CHARS) continue;
+      let size = 0;
+      const chunks: Buffer[] = [];
+      for await (const chunk of entry.stream()) {
+        size += chunk.length;
+        if (size > MAX_FILE_SIZE || total + size > MAX_TOTAL_CHARS) throw Error('ZIP exceeds content limits');
+        chunks.push(Buffer.from(chunk));
       }
+      total += size;
+      fileTree.push(rel);
+      files.push({path:rel,content:Buffer.concat(chunks).toString('utf8')});
     }
-
-    scanDir(extractDir);
 
     // Build prompt content
     const treeStr = fileTree.join('\n');
@@ -220,6 +188,6 @@ async function processReview(job: Bull.Job<CodeReviewJobData>): Promise<void> {
 // Start the worker
 export function startWorker(): void {
   const queue = getCodeReviewQueue();
-  queue.process(2, processReview); // Process 2 at a time
+  queue.process(1, processReview); // Process 2 at a time
   console.log('[Worker] Code review worker started');
 }

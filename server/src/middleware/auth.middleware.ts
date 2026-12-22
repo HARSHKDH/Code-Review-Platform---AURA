@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { verifyAccessToken } from '../lib/jwt';
+import { prisma } from '../lib/prisma';
 import { AppError } from './error.middleware';
 
 export interface AuthRequest extends Request {
@@ -10,7 +11,7 @@ export interface AuthRequest extends Request {
   };
 }
 
-export function authenticate(req: AuthRequest, _res: Response, next: NextFunction) {
+export async function authenticate(req: AuthRequest, _res: Response, next: NextFunction) {
   try {
     const authHeader = req.headers.authorization;
     if (!authHeader?.startsWith('Bearer ')) {
@@ -19,7 +20,9 @@ export function authenticate(req: AuthRequest, _res: Response, next: NextFunctio
 
     const token = authHeader.split(' ')[1];
     const payload = verifyAccessToken(token);
-    req.user = payload;
+    const user = await prisma.user.findUnique({where:{id:payload.userId}});
+    if (!user || user.isBanned || !user.isVerified) throw new AppError('Account unavailable', 403);
+    req.user = {...payload, role:user.role};
     next();
   } catch (err) {
     next(new AppError('Invalid or expired token', 401));

@@ -2,7 +2,7 @@ import { Response, NextFunction } from 'express';
 import { prisma } from '../lib/prisma';
 import { analyzeResume, scoreATS, chatWithResume, analyzeCustomTemplate, fillCustomTemplate, customTemplateChatMessage } from '../services/ai.service';
 import { uploadToS3, buildS3Key } from '../services/s3.service'; // auto-routes to local or S3
-import { generatePdf } from '../services/pdf.service';
+import { generatePdf, renderResume } from '../services/pdf.service';
 import { AppError } from '../middleware/error.middleware';
 import { AuthRequest } from '../middleware/auth.middleware';
 import { Request } from 'express';
@@ -170,11 +170,7 @@ export async function exportResume(req: AuthRequest, res: Response, next: NextFu
     });
     if (!template) throw new AppError('Template not found', 404);
 
-    // Inject form data into HTML template
-    const html = template.htmlTemplate.replace(
-      '__RESUME_DATA__',
-      JSON.stringify(resume.formData)
-    );
+    const html = renderResume(resume.formData, resume.templateId);
 
     const pdfBuffer = await generatePdf(html);
 

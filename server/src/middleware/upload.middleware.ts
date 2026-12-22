@@ -26,7 +26,7 @@ export const uploadResume = multer({
 
 export const uploadZip = multer({
   storage,
-  limits: { fileSize: 50 * 1024 * 1024 }, // 50MB
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
   fileFilter: fileFilter(['.zip', 'zip']),
 });
 

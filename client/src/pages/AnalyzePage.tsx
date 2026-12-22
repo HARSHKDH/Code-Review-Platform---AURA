@@ -29,7 +29,7 @@ export default function AnalyzePage() {
     setFileError('')
     if (rejected.length > 0) {
       const err = rejected[0].errors[0]
-      if (err.code === 'file-too-large') setFileError('File too large. Maximum size is 50 MB.')
+      if (err.code === 'file-too-large') setFileError('File too large. Maximum size is 5 MB.')
       else if (err.code === 'file-invalid-type') setFileError('Only .zip files are accepted.')
       else setFileError('Invalid file.')
       return
@@ -44,7 +44,7 @@ export default function AnalyzePage() {
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
     accept: { 'application/zip': ['.zip'], 'application/x-zip-compressed': ['.zip'] },
-    maxSize: 50 * 1024 * 1024,
+    maxSize: 5 * 1024 * 1024,
     maxFiles: 1,
   })
 
@@ -89,7 +89,7 @@ export default function AnalyzePage() {
                 <Upload className={clsx('w-10 h-10 mb-3', isDragActive ? 'text-violet-400' : 'text-zinc-600')} />
                 <p className="text-zinc-300 font-medium mb-1">{isDragActive ? 'Drop your ZIP here!' : 'Drop your project ZIP here'}</p>
                 <p className="text-zinc-600 text-sm">or click to browse</p>
-                <p className="text-zinc-700 text-xs mt-2">Accepted: .zip only · Max 50 MB</p>
+                <p className="text-zinc-700 text-xs mt-2">Accepted: .zip only · Max 5 MB</p>
               </div>
               {fileError && <p className="text-red-400 text-sm mt-2 flex items-center gap-1.5"><X className="w-3.5 h-3.5"/>{fileError}</p>}
             </>

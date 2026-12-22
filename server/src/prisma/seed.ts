@@ -1,6 +1,4 @@
-import { PrismaClient } from '@prisma/client';
-
-const prisma = new PrismaClient();
+import { prisma } from '../lib/prisma';
 
 async function main() {
   console.log('🌱 Seeding resume templates...');
@@ -151,5 +149,5 @@ async function main() {
 }
 
 main()
-  .catch(console.error)
+  .catch((err) => { console.error(err); process.exitCode = 1; })
   .finally(() => prisma.$disconnect());

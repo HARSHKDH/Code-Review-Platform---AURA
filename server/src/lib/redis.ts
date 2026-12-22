@@ -26,6 +26,7 @@ export async function setRefreshToken(userId: string, token: string, ttlSeconds:
     const redis = getRedis();
     await redis.setex(`refresh:${userId}:${token}`, ttlSeconds, userId);
   } catch (err) {
+    if (process.env.NODE_ENV === 'production') throw err;
     console.warn('[Redis] setRefreshToken failed (Redis may be unavailable):', (err as Error).message);
   }
 }

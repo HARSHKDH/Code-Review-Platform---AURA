@@ -15,10 +15,16 @@ import notificationRoutes from './routes/notification.routes';
 import adminRoutes from './routes/admin.routes';
 import { errorHandler } from './middleware/error.middleware';
 import { globalRateLimit } from './middleware/rateLimit.middleware';
-import { getUploadsDir } from './services/localStorage.service';
+import path from 'path';
+import { startWorker } from './workers/codeReview.worker';
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = Number(process.env.PORT || 3000);
+if (process.env.RENDER_EXTERNAL_URL) {
+  process.env.CLIENT_URL ||= process.env.RENDER_EXTERNAL_URL;
+  process.env.SERVER_URL ||= process.env.RENDER_EXTERNAL_URL;
+  app.set('trust proxy', 1);
+}
 
 // ─── Security ──────────────────────────────────────────
 app.use(helmet({
@@ -48,16 +54,15 @@ app.use('/api', reviewRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/admin', adminRoutes);
 
-// ─── Local File Storage (served when AWS is not configured) ────────
-app.use('/uploads', express.static(getUploadsDir(), {
-  maxAge: '7d',
-  dotfiles: 'deny',
-}));
-
 // ─── Health Check ──────────────────────────────────────
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', service: 'aura-api', timestamp: new Date().toISOString() });
 });
+
+// Serve the built client on the same origin.
+const clientDist = path.resolve(__dirname, '../../client/dist');
+app.use(express.static(clientDist));
+app.get(/^(?!\/api(?:\/|$)|\/uploads(?:\/|$)).*/, (_req, res) => res.sendFile(path.join(clientDist, 'index.html')));
 
 // ─── 404 ───────────────────────────────────────────────
 app.use((_req, res) => {
@@ -68,7 +73,8 @@ app.use((_req, res) => {
 app.use(errorHandler);
 
 // ─── Start ─────────────────────────────────────────────
-app.listen(PORT, () => {
+if (process.env.REDIS_URL) startWorker();
+app.listen(PORT, "0.0.0.0", () => {
   console.log(`\n🌟 Aura API running on http://localhost:${PORT}`);
   console.log(`   Environment: ${process.env.NODE_ENV || 'development'}\n`);
 });

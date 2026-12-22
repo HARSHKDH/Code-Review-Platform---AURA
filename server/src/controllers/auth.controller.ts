@@ -12,7 +12,7 @@ import { z } from 'zod';
 const REFRESH_TTL = 7 * 24 * 60 * 60; // 7 days in seconds
 
 function generateOtp(): string {
-  return Math.floor(100000 + Math.random() * 900000).toString();
+  return crypto.randomInt(100000, 1000000).toString();
 }
 
 function setRefreshCookie(res: Response, token: string): void {
@@ -40,6 +40,7 @@ export async function register(req: Request, res: Response, next: NextFunction) 
 
     const { name, email, password } = schema.parse(req.body);
 
+    if (process.env.NODE_ENV === 'production' && (!process.env.BREVO_API_KEY || !process.env.EMAIL_FROM)) throw new AppError('Email verification is not configured yet.', 503);
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) throw new AppError('Email already registered', 409);
 
@@ -64,7 +65,7 @@ export async function register(req: Request, res: Response, next: NextFunction) 
     try {
       await sendVerificationEmail(email, name, otp);
     } catch (err) {
-      console.error('[Auth] Email send failed:', err);
+      if (process.env.NODE_ENV === 'production') { await prisma.user.delete({where:{id:user.id}}); throw new AppError('Email delivery unavailable. Please retry later.', 503); }
     }
 
     // Always log OTP in development so you can verify without real SMTP
@@ -168,6 +169,9 @@ export async function login(req: Request, res: Response, next: NextFunction) {
     const user = await prisma.user.findUnique({ where: { email } });
     if (!user || !user.passwordHash) throw new AppError('Invalid email or password', 401);
 
+    const validPassword = await bcrypt.compare(password, user.passwordHash);
+    if (!validPassword) throw new AppError('Invalid email or password', 401);
+
     if (user.isBanned) throw new AppError('Your account has been suspended. Contact support.', 403);
     if (!user.isVerified) {
       return res.status(403).json({
@@ -178,8 +182,7 @@ export async function login(req: Request, res: Response, next: NextFunction) {
       });
     }
 
-    const validPassword = await bcrypt.compare(password, user.passwordHash);
-    if (!validPassword) throw new AppError('Invalid email or password', 401);
+
 
     const payload = { userId: user.id, email: user.email, role: user.role };
     const accessToken = signAccessToken(payload);
@@ -241,7 +244,7 @@ export async function refresh(req: Request, res: Response, next: NextFunction) {
     } catch (redisErr) {
       // Only swallow connection errors — re-throw explicit AppErrors (revoked tokens)
       if (redisErr instanceof AppError) return res.status(200).json({ success: false, message: redisErr.message });
-      console.warn('[Auth] Redis unavailable — skipping token revocation check:', (redisErr as Error).message);
+      if (process.env.NODE_ENV === 'production') return res.status(503).json({success:false,message:'Session service unavailable'});
     }
 
     const user = await prisma.user.findUnique({ where: { id: payload.userId } });
@@ -281,7 +284,7 @@ export async function forgotPassword(req: Request, res: Response, next: NextFunc
     try {
       await sendPasswordResetOtpEmail(email, user.name, otp);
     } catch (err) {
-      console.error('[Auth] Password reset email failed:', err);
+      if (process.env.NODE_ENV === 'production') throw new AppError('Email delivery unavailable. Please retry later.', 503);
     }
 
     if (process.env.NODE_ENV !== 'production') {
@@ -332,7 +335,7 @@ export async function verifyPasswordResetOtp(req: Request, res: Response, next: 
 export async function resetPassword(req: Request, res: Response, next: NextFunction) {
   try {
     const { token, newPassword } = z.object({
-      token: z.string(),
+      token: z.string().regex(/^[a-f0-9]{64}$/),
       newPassword: z.string()
         .min(8)
         .regex(/[A-Z]/).regex(/[0-9]/).regex(/[^a-zA-Z0-9]/),
