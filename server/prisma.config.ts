@@ -27,5 +27,5 @@ function loadEnv(): Record<string, string> {
 const env = loadEnv()
 
 export default defineConfig({
-  datasourceUrl: env.DATABASE_URL ?? process.env.DATABASE_URL,
+  datasource: { url: process.env.DATABASE_URL ?? env.DATABASE_URL ?? "postgresql://localhost/aura" },
 })

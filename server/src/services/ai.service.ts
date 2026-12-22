@@ -11,7 +11,7 @@ if (!GEMINI_KEY || GEMINI_KEY.startsWith('AIzaSy') === false) {
 
 
 // Use Gemini 1.5 Flash — fast, free-tier friendly, very capable
-const MODEL = 'gemini-2.5-flash';
+const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite';
 const MODEL_PRO = 'gemini-2.5-pro';
 
 // ─── Custom Template Analysis ────────────────────────────────────

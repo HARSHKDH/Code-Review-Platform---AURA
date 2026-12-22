@@ -8,7 +8,7 @@ export function getCodeReviewQueue(): Bull.Queue {
     codeReviewQueue = new Bull('code-review', {
       redis: process.env.REDIS_URL || 'redis://localhost:6379',
       defaultJobOptions: {
-        attempts: 2,
+        attempts: 1,
         backoff: { type: 'exponential', delay: 5000 },
         removeOnComplete: 50,
         removeOnFail: 20,

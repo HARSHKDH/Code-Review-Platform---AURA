@@ -40,7 +40,7 @@ export const resumeAnalyzeRateLimit = rateLimit({
   windowMs: 24 * 60 * 60 * 1000, // 1 day
   max: process.env.NODE_ENV === 'development' ? 200 : 50,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  keyGenerator: (req, res) => (req as any).user?.userId || ipKeyGenerator(req, res),
+  keyGenerator: (req, res) => (req as any).user?.userId || ipKeyGenerator(req.ip || 'unknown'),
   handler: rateLimitResponse,
 });
 
@@ -48,7 +48,7 @@ export const reviewSubmitRateLimit = rateLimit({
   windowMs: 24 * 60 * 60 * 1000, // 1 day
   max: process.env.NODE_ENV === 'development' ? 200 : 10,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  keyGenerator: (req, res) => (req as any).user?.userId || ipKeyGenerator(req, res),
+  keyGenerator: (req, res) => (req as any).user?.userId || ipKeyGenerator(req.ip || 'unknown'),
   handler: (_req, res) => {
     res.status(429).json({
       success: false,

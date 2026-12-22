@@ -9,6 +9,17 @@ const SMTP_CONFIGURED =
 let _transporter: ReturnType<typeof nodemailer.createTransport> | null = null;
 
 function getTransporter() {
+  if (process.env.BREVO_API_KEY && process.env.EMAIL_FROM) {
+    return { sendMail: async (mail: any) => {
+      const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST', headers: {'api-key':process.env.BREVO_API_KEY!, 'Content-Type':'application/json'},
+        body: JSON.stringify({sender:{name:'Aura',email:process.env.EMAIL_FROM},to:[{email:mail.to}],subject:mail.subject,htmlContent:mail.html}),
+        signal: AbortSignal.timeout(10000)
+      });
+      if (!response.ok) throw Error('Email delivery unavailable');
+    }};
+  }
+  if (process.env.NODE_ENV === 'production') throw Error('Email service is not configured');
   if (!SMTP_CONFIGURED) return null;
   if (!_transporter) {
     _transporter = nodemailer.createTransport({
