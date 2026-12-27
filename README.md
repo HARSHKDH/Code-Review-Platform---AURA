@@ -1,5 +1,25 @@
 # AURA — AI-assisted code review and career tools
 
+## Quick review
+
+[![CI](https://github.com/HARSHKDH/Code-Review-Platform---AURA/actions/workflows/ci.yml/badge.svg)](https://github.com/HARSHKDH/Code-Review-Platform---AURA/actions/workflows/ci.yml) · [Workflow results and preview artifacts](https://github.com/HARSHKDH/Code-Review-Platform---AURA/actions/workflows/ci.yml) · [Author portfolio](https://harshkdh.github.io/)
+
+**Verification:** Frontend production build, Prisma client generation and backend compilation; these are build checks, not end-to-end tests.
+
+**Demo scope:** Frontend preview only; AI analysis and cloud storage require configured backend services. When a preview job succeeds, its screenshot is available under the workflow run’s Artifacts section.
+
+### Reproduce locally
+
+Requirements: Node.js 22. Run from the repository root; see the detailed setup below for environment variables and backend configuration.
+
+```bash
+cd client
+npm ci
+npm run build
+npm run dev
+```
+
+
 Aura is an full-stack artificial intelligence application engineered to accelerate software engineering careers. It is divided into two subsystems:
 1. **Automated AI Code Review System:** Analyzes entire codebase repositories (via `.zip` uploads) to identify critical security vulnerabilities, performance bottlenecks, and code quality issues.
 2. **AI Resume Builder & ATS Tracking System:** Allows users to upload unformatted resumes, intelligently extracts data using AI, populates an interactive editor, calculates Applicant Tracking System (ATS) scores, and provides a conversational AI career coach.
