@@ -1,10 +1,52 @@
-# ✦ Aura - The Ultimate AI-Powered Code Review & Career Platform
+# AURA — AI-assisted code review and career tools
 
-Aura is an enterprise-grade, full-stack artificial intelligence application engineered to accelerate software engineering careers. It is divided into two highly sophisticated subsystems:
+Aura is an full-stack artificial intelligence application engineered to accelerate software engineering careers. It is divided into two subsystems:
 1. **Automated AI Code Review System:** Analyzes entire codebase repositories (via `.zip` uploads) to identify critical security vulnerabilities, performance bottlenecks, and code quality issues.
 2. **AI Resume Builder & ATS Tracking System:** Allows users to upload unformatted resumes, intelligently extracts data using AI, populates an interactive editor, calculates Applicant Tracking System (ATS) scores, and provides a conversational AI career coach.
 
-This document serves as the absolute, top-to-bottom technical blueprint of the project. It explains every technology used, the specific properties that make them the right choice, the detailed communication pipelines between the frontend and backend, and the exact flow of data through the system from scratch.
+This document serves as a technical overview of the project. It explains every technology used, the specific properties that make them the right choice, the detailed communication pipelines between the frontend and backend, and the exact flow of data through the system from scratch.
+
+---
+
+## Architecture at a glance
+
+```mermaid
+flowchart LR
+    A[React and TypeScript client] --> B[Express API]
+    B --> C[(PostgreSQL via Prisma)]
+    B --> D[Redis and Bull queue]
+    D --> E[Code review worker]
+    E --> F[Gemini API]
+    E --> G[Object storage]
+    E --> C
+    B --> G
+```
+
+## Local development
+
+Prerequisites: Node.js, npm, PostgreSQL, Redis for queued code review, and your own configured AI and storage credentials where required. The client uses a Vite proxy to the Express API on port 3000.
+
+```bash
+git clone https://github.com/HARSHKDH/Code-Review-Platform---AURA.git
+cd Code-Review-Platform---AURA/server
+npm install
+npm run prisma:generate
+# Configure the server environment and database before migrating.
+npm run prisma:migrate
+npm run dev
+```
+
+In a second terminal from the repository root:
+
+```bash
+cd client
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. Check the API at http://localhost:3000/api/health. Review the server configuration and integrations for credentials; never commit secrets. For a frontend check, run `npm run lint` and `npm run build` in `client`. For a backend build, run `npm run build` in `server`.
+
+**Scope:** AI findings and ATS scores are advisory, not guarantees of security or employment outcomes. The project handles potentially private code and resumes; use synthetic samples for demos and inspect data retention before real use.
 
 ---
 
@@ -107,4 +149,4 @@ Let's trace exactly what happens under the hood when a user interacts with the p
 - **Zod Data Validation:** Every incoming API request body is intercepted and validated against a strict Zod schema. If a user tries to send an array instead of a string, Zod throws a 400 error before the controller even executes, preventing server crashes.
 - **Rate Limiting:** Express applies strict IP-based rate limiting using `express-rate-limit` backed by Redis, preventing malicious actors from spamming the expensive AI endpoints or performing brute-force login attacks.
 - **Helmet Headers:** Express uses `helmet` to inject robust HTTP security headers, protecting the app from clickjacking and MIME-type sniffing.
-- **Prisma SQL Injection Prevention:** By using Prisma ORM instead of raw parameterized SQL queries, the system is fundamentally immune to standard SQL injection attacks, as variables are inherently escaped at the database driver level.
+- **Prisma SQL Injection Prevention:** By using Prisma ORM instead of raw parameterized SQL queries, parameterized ORM operations help reduce SQL injection risk; raw queries, validation, authorization, and configuration still require review.
