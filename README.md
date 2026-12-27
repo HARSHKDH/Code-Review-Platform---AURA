@@ -8,6 +8,12 @@
 
 **Demo scope:** Frontend preview only; AI analysis and cloud storage require configured backend services. When a preview job succeeds, its screenshot is available under the workflow run’s Artifacts section.
 
+### Application screenshot
+
+![AURA landing page](docs/screenshots/aura.jpg)
+
+Actual browser capture from [this CI run](https://github.com/HARSHKDH/Code-Review-Platform---AURA/actions/runs/52137339522). AI review, resume analysis and S3 uploads require configured backend services.
+
 ### Reproduce locally
 
 Requirements: Node.js 22. Run from the repository root; see the detailed setup below for environment variables and backend configuration.
