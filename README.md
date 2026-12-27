@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/HARSHKDH/Code-Review-Platform---AURA/actions/workflows/ci.yml/badge.svg)](https://github.com/HARSHKDH/Code-Review-Platform---AURA/actions/workflows/ci.yml) · [Workflow results and preview artifacts](https://github.com/HARSHKDH/Code-Review-Platform---AURA/actions/workflows/ci.yml) · [Author portfolio](https://harshkdh.github.io/)
 
-**Verification:** Frontend production build, Prisma client generation and backend compilation; these are build checks, not end-to-end tests.
+**Verification:** Frontend and backend builds, Prisma generation, and Chromium smoke tests for landing-page rendering, signup navigation and unauthenticated protected-route redirection. Full AI analysis requires configured services.
 
 **Demo scope:** Frontend preview only; AI analysis and cloud storage require configured backend services. When a preview job succeeds, its screenshot is available under the workflow run’s Artifacts section.
 
