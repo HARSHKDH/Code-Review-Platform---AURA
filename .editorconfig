@@ -1,0 +1,26 @@
+# EditorConfig — https://editorconfig.org
+#
+# Pins down the formatting this repository already uses so that every editor
+# (VS Code, JetBrains, Vim, Sublime, ...) produces identical files.
+#
+# Conventions observed in the existing code (client/ and server/):
+#   * two-space indentation for TS, TSX, JSON, CSS and HTML sources
+#   * UTF-8 encoding
+#   * LF line endings
+#   * a final newline at the end of every file
+#   * no trailing whitespace, except in Markdown (see below)
+
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+# Two trailing spaces in Markdown force a hard line break, so they must be
+# preserved instead of stripped.
+[*.md]
+trim_trailing_whitespace = false
